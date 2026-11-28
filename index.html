@@ -208,6 +208,10 @@
                 <hr>
             </div>
 
+            <p>
+                <strong>Total: Rs {{ cartTotal.toFixed(2) }}</strong>
+            </p>
+
             <h2>Checkout</h2>
 
             <form v-on:submit.prevent="checkout">

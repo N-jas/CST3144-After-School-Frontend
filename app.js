@@ -85,7 +85,15 @@ const myApp = Vue.createApp({
                 this.cart.length > 0 &&
                 !this.isSubmitting &&
                 this.submittedOrderId === "";
-        }
+        },
+
+        cartTotal() {
+            return this.cart.reduce((total, lessonId) => {
+                const lesson = this.getLesson(lessonId);
+
+                return total + (lesson ? lesson.price : 0);
+            },0);
+        },
     },
 
     methods: {
