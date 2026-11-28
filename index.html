@@ -135,10 +135,14 @@
             </p>
 
             <!-- Lesson list -->
-            <div
-                v-for="lesson in sortedLessons"
-                :key="lesson.id"
-            >
+            <!-- Lesson grid -->
+            <div class="lesson-grid">
+                <div
+                    v-for="lesson in sortedLessons"
+                    :key="lesson.id"
+                    class="lesson-card"
+                >
+
                 <img
                     v-if="lesson.image"
                     v-bind:src="lessonImageUrl(lesson.image)"
@@ -171,6 +175,7 @@
                 </button>
 
                 <hr>
+                </div>
             </div>
         </div>
 
