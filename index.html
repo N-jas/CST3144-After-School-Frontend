@@ -11,7 +11,7 @@
         href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css"
     >
 
-    <link rel="stylesheet" href="style.css?v=4">
+    <link rel="stylesheet" href="style.css?v=5">
 </head>
 
 <body>
@@ -37,7 +37,7 @@
                 {{ loadError }}
             </p>
 
-            <!-- Backend search -->
+            <!-- Search -->
             <form
                 class="search-form"
                 v-on:submit.prevent="searchLessons"
@@ -104,7 +104,7 @@
                 {{ teacherError }}
             </p>
 
-            <!-- Sorting controls -->
+            <!-- Sorting -->
             <label for="sort-by">Sort by:</label>
 
             <select id="sort-by" v-model="sortBy">
@@ -134,47 +134,43 @@
                 No matching lessons found.
             </p>
 
-            <!-- Lesson list -->
-            <!-- Lesson grid -->
+            <!-- Responsive lesson grid -->
             <div class="lesson-grid">
                 <div
                     v-for="lesson in sortedLessons"
                     :key="lesson.id"
                     class="lesson-card"
                 >
+                    <img
+                        v-if="lesson.image"
+                        v-bind:src="lessonImageUrl(lesson.image)"
+                        v-bind:alt="lesson.subject + ' lesson'"
+                        class="lesson-image"
+                    >
 
-                <img
-                    v-if="lesson.image"
-                    v-bind:src="lessonImageUrl(lesson.image)"
-                    v-bind:alt="lesson.subject + ' lesson'"
-                    class="lesson-image"
-                >
+                    <h2>
+                        <i
+                            class="fa"
+                            :class="lesson.icon"
+                            aria-hidden="true"
+                        ></i>
 
-                <h2>
-                    <i
-                        class="fa"
-                        :class="lesson.icon"
-                        aria-hidden="true"
-                    ></i>
+                        {{ lesson.subject }}
+                    </h2>
 
-                    {{ lesson.subject }}
-                </h2>
+                    <p>Location: {{ lesson.location }}</p>
+                    <p>Price: Rs {{ lesson.price.toFixed(2) }}</p>
+                    <p>Available spaces: {{ lesson.spaces }}</p>
 
-                <p>Location: {{ lesson.location }}</p>
-                <p>Price: Rs {{ lesson.price }}</p>
-                <p>Available spaces: {{ lesson.spaces }}</p>
-
-                <button
-                    type="button"
-                    v-on:click="addToCart(lesson)"
-                    v-bind:disabled="lesson.spaces <= 0 ||
-                                     isSubmitting ||
-                                     submittedOrderId !== ''"
-                >
-                    Add to Cart
-                </button>
-
-                <hr>
+                    <button
+                        type="button"
+                        v-on:click="addToCart(lesson)"
+                        v-bind:disabled="lesson.spaces <= 0 ||
+                                         isSubmitting ||
+                                         submittedOrderId !== ''"
+                    >
+                        Add to Cart
+                    </button>
                 </div>
             </div>
         </div>
@@ -185,32 +181,39 @@
 
             <p v-if="cart.length === 0">Your cart is empty.</p>
 
+            <!-- Each lesson appears once with its quantity. -->
             <div
-                v-for="(lessonId, index) in cart"
-                :key="index"
+                v-for="lesson in cartLessons"
+                :key="lesson.id"
+                class="cart-item"
             >
-                <h3>{{ getLesson(lessonId).subject }}</h3>
+                <h3>{{ lesson.subject }}</h3>
+
+                <p>Location: {{ lesson.location }}</p>
 
                 <p>
-                    Location: {{ getLesson(lessonId).location }}
+                    Price per space: Rs {{ lesson.price.toFixed(2) }}
                 </p>
 
                 <p>
-                    Price: Rs {{ getLesson(lessonId).price }}
+                    <strong>
+                        Spaces selected: {{ lesson.quantity }}
+                    </strong>
                 </p>
 
-                <p>Spaces booked: 1</p>
+                <p>
+                    Subtotal:
+                    Rs {{ (lesson.price * lesson.quantity).toFixed(2) }}
+                </p>
 
                 <button
                     type="button"
-                    v-on:click="removeFromCart(index)"
+                    v-on:click="removeOneSpace(lesson.id)"
                     v-bind:disabled="isSubmitting ||
                                      submittedOrderId !== ''"
                 >
-                    Remove
+                    Remove One Space
                 </button>
-
-                <hr>
             </div>
 
             <p>
@@ -277,6 +280,6 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.js"></script>
-    <script src="app.js?v=4"></script>
+    <script src="app.js?v=5"></script>
 </body>
 </html>

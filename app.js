@@ -31,6 +31,7 @@ const myApp = Vue.createApp({
             customerPhone: "",
             orderMessage: "",
             isSubmitting: false,
+            isUpdatingAvailability: false,
             submittedOrderId: ""
         };
     },
@@ -69,6 +70,40 @@ const myApp = Vue.createApp({
             });
         },
 
+        cartLessons() {
+            const groupedLessons = [];
+
+            this.cart.forEach((lessonId) => {
+                const existingItem = groupedLessons.find(function(item) {
+                    return item.id === lessonId;
+                });
+
+                if (existingItem) {
+                    existingItem.quantity++;
+                } else {
+                    const lesson = this.getLesson(lessonId);
+
+                    if (lesson) {
+                        groupedLessons.push({
+                            id: lesson.id,
+                            subject: lesson.subject,
+                            location: lesson.location,
+                            price: lesson.price,
+                            quantity: 1
+                        });
+                    }
+                }
+            });
+
+            return groupedLessons;
+        },
+
+        cartTotal() {
+            return this.cartLessons.reduce(function(total, lesson) {
+                return total + lesson.price * lesson.quantity;
+            }, 0);
+        },
+
         validName() {
             return /^[A-Za-z]+(?: [A-Za-z]+)*$/.test(
                 this.customerName.trim()
@@ -85,15 +120,7 @@ const myApp = Vue.createApp({
                 this.cart.length > 0 &&
                 !this.isSubmitting &&
                 this.submittedOrderId === "";
-        },
-
-        cartTotal() {
-            return this.cart.reduce((total, lessonId) => {
-                const lesson = this.getLesson(lessonId);
-
-                return total + (lesson ? lesson.price : 0);
-            },0);
-        },
+        }
     },
 
     methods: {
@@ -193,7 +220,6 @@ const myApp = Vue.createApp({
                     throw new Error("Invalid lesson response.");
                 }
 
-                // Preserve the full lesson array for cart lookups.
                 this.teacherLessonIds = lessons.map(function(lesson) {
                     return lesson.id;
                 });
@@ -231,6 +257,7 @@ const myApp = Vue.createApp({
                     throw new Error("Invalid search response.");
                 }
 
+                // Preserve all lesson details for the cart.
                 this.searchResultIds = query === ""
                     ? null
                     : results.map(function(lesson) {
@@ -294,12 +321,24 @@ const myApp = Vue.createApp({
             }
         },
 
+        removeOneSpace(lessonId) {
+            const index = this.cart.indexOf(lessonId);
+
+            if (index !== -1) {
+                this.removeFromCart(index);
+            }
+        },
+
         async completeSavedOrder() {
-            if (this.submittedOrderId === "") {
+            if (
+                this.submittedOrderId === "" ||
+                this.isUpdatingAvailability
+            ) {
                 return;
             }
 
             this.isSubmitting = true;
+            this.isUpdatingAvailability = true;
 
             const orderId = this.submittedOrderId;
 
@@ -355,6 +394,7 @@ const myApp = Vue.createApp({
 
                 console.error("Availability update error:", error);
             } finally {
+                this.isUpdatingAvailability = false;
                 this.isSubmitting = false;
             }
         },
@@ -367,21 +407,12 @@ const myApp = Vue.createApp({
             this.isSubmitting = true;
             this.orderMessage = "";
 
-            const items = [];
-
-            this.cart.forEach(function(lessonId) {
-                const existingItem = items.find(function(item) {
-                    return item.lessonId === lessonId;
-                });
-
-                if (existingItem) {
-                    existingItem.spaces++;
-                } else {
-                    items.push({
-                        lessonId: lessonId,
-                        spaces: 1
-                    });
-                }
+            // The grouped cart already contains each lesson's quantity.
+            const items = this.cartLessons.map(function(lesson) {
+                return {
+                    lessonId: lesson.id,
+                    spaces: lesson.quantity
+                };
             });
 
             const order = {
