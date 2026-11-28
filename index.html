@@ -11,7 +11,7 @@
         href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css"
     >
 
-    <link rel="stylesheet" href="style.css?v=3">
+    <link rel="stylesheet" href="style.css?v=4">
 </head>
 
 <body>
@@ -72,6 +72,38 @@
                 {{ searchError }}
             </p>
 
+            <!-- Teacher filter -->
+            <label for="teacher-filter">Teacher:</label>
+
+            <select
+                id="teacher-filter"
+                v-model="selectedTeacherId"
+                v-on:change="filterByTeacher"
+                v-bind:disabled="loading ||
+                                 isLoadingTeachers ||
+                                 isFilteringTeacher"
+            >
+                <option value="">All teachers</option>
+
+                <option
+                    v-for="teacher in teachers"
+                    :key="teacher.id"
+                    v-bind:value="teacher.id"
+                >
+                    {{ teacher.firstName }} {{ teacher.lastName }}
+                </option>
+            </select>
+
+            <p v-if="isLoadingTeachers">Loading teachers...</p>
+
+            <p v-if="isFilteringTeacher">
+                Loading teacher's lessons...
+            </p>
+
+            <p v-if="teacherError" role="alert">
+                {{ teacherError }}
+            </p>
+
             <!-- Sorting controls -->
             <label for="sort-by">Sort by:</label>
 
@@ -90,8 +122,14 @@
             </select>
 
             <p
-                v-if="!loading && !isSearching && !loadError &&
-                      !searchError && sortedLessons.length === 0"
+                v-if="!loading &&
+                      !isSearching &&
+                      !isLoadingTeachers &&
+                      !isFilteringTeacher &&
+                      !loadError &&
+                      !searchError &&
+                      !teacherError &&
+                      sortedLessons.length === 0"
             >
                 No matching lessons found.
             </p>
@@ -230,6 +268,6 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.js"></script>
-    <script src="app.js?v=3"></script>
+    <script src="app.js?v=4"></script>
 </body>
 </html>

@@ -20,6 +20,13 @@ const myApp = Vue.createApp({
             isSearching: false,
             searchError: "",
 
+            teachers: [],
+            selectedTeacherId: "",
+            teacherLessonIds: null,
+            isLoadingTeachers: false,
+            isFilteringTeacher: false,
+            teacherError: "",
+
             customerName: "",
             customerPhone: "",
             orderMessage: "",
@@ -30,6 +37,7 @@ const myApp = Vue.createApp({
 
     created() {
         this.fetchLessons();
+        this.fetchTeachers();
     },
 
     computed: {
@@ -38,11 +46,17 @@ const myApp = Vue.createApp({
             const direction =
                 this.sortOrder === "ascending" ? 1 : -1;
 
-            const visibleLessons = this.searchResultIds === null
-                ? this.lessons
-                : this.lessons.filter((lesson) => {
-                    return this.searchResultIds.includes(lesson.id);
-                });
+            const visibleLessons = this.lessons.filter((lesson) => {
+                const matchesSearch =
+                    this.searchResultIds === null ||
+                    this.searchResultIds.includes(lesson.id);
+
+                const matchesTeacher =
+                    this.teacherLessonIds === null ||
+                    this.teacherLessonIds.includes(lesson.id);
+
+                return matchesSearch && matchesTeacher;
+            });
 
             return [...visibleLessons].sort(function(a, b) {
                 if (typeof a[attribute] === "string") {
@@ -111,6 +125,78 @@ const myApp = Vue.createApp({
                 });
         },
 
+        async fetchTeachers() {
+            this.isLoadingTeachers = true;
+            this.teacherError = "";
+
+            try {
+                const response = await fetch(API_URL + "/teachers");
+
+                if (!response.ok) {
+                    throw new Error("Unable to load teachers.");
+                }
+
+                const teachers = await response.json();
+
+                if (!Array.isArray(teachers)) {
+                    throw new Error("Invalid teacher response.");
+                }
+
+                this.teachers = teachers;
+            } catch (error) {
+                this.teacherError = error.message;
+                console.error("Teacher loading error:", error);
+            } finally {
+                this.isLoadingTeachers = false;
+            }
+        },
+
+        async filterByTeacher() {
+            if (this.isFilteringTeacher) {
+                return;
+            }
+
+            this.teacherError = "";
+
+            if (this.selectedTeacherId === "") {
+                this.teacherLessonIds = null;
+                return;
+            }
+
+            this.isFilteringTeacher = true;
+            this.teacherLessonIds = [];
+
+            try {
+                const response = await fetch(
+                    API_URL + "/teachers/" +
+                    encodeURIComponent(this.selectedTeacherId) +
+                    "/lessons"
+                );
+
+                if (!response.ok) {
+                    throw new Error(
+                        "Unable to load this teacher's lessons."
+                    );
+                }
+
+                const lessons = await response.json();
+
+                if (!Array.isArray(lessons)) {
+                    throw new Error("Invalid lesson response.");
+                }
+
+                // Preserve the full lesson array for cart lookups.
+                this.teacherLessonIds = lessons.map(function(lesson) {
+                    return lesson.id;
+                });
+            } catch (error) {
+                this.teacherError = error.message;
+                console.error("Teacher filtering error:", error);
+            } finally {
+                this.isFilteringTeacher = false;
+            }
+        },
+
         async searchLessons() {
             if (this.loading || this.isSearching) {
                 return;
@@ -137,7 +223,6 @@ const myApp = Vue.createApp({
                     throw new Error("Invalid search response.");
                 }
 
-                // Keep the full lesson array for cart lookups.
                 this.searchResultIds = query === ""
                     ? null
                     : results.map(function(lesson) {
@@ -211,7 +296,6 @@ const myApp = Vue.createApp({
             const orderId = this.submittedOrderId;
 
             try {
-                // Update each different lesson only once.
                 const lessonIds = [...new Set(this.cart)];
 
                 for (const lessonId of lessonIds) {
@@ -246,13 +330,11 @@ const myApp = Vue.createApp({
                     }
                 }
 
-                // Clear only after all availability updates succeed.
                 this.cart = [];
                 this.customerName = "";
                 this.customerPhone = "";
                 this.submittedOrderId = "";
 
-                // Previous availability search results may be outdated.
                 this.clearSearch();
 
                 this.orderMessage =
@@ -277,7 +359,6 @@ const myApp = Vue.createApp({
             this.isSubmitting = true;
             this.orderMessage = "";
 
-            // Combine repeated lesson IDs into quantities.
             const items = [];
 
             this.cart.forEach(function(lessonId) {
